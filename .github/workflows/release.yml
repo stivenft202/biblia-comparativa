@@ -1,0 +1,57 @@
+name: Publicar Biblia Comparativa
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Probar sintaxis
+        run: npm test
+
+      - name: Restaurar icono de la app
+        shell: pwsh
+        run: "[IO.File]::WriteAllBytes('assets/icon.ico', [Convert]::FromBase64String((Get-Content assets/icon.ico.b64 -Raw)))"
+
+      - name: Empaquetar para Windows
+        run: npm run package:win
+
+      - name: Crear ZIP portable
+        shell: pwsh
+        run: Compress-Archive -Path dist/BibliaComparativa-win32-x64 -DestinationPath BibliaComparativa-win32-x64.zip -Force
+
+      - name: Guardar artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: BibliaComparativa-win32-x64
+          path: BibliaComparativa-win32-x64.zip
+
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:GITHUB_REF_NAME --title "Biblia Comparativa $env:GITHUB_REF_NAME" --generate-notes
+          }
+          gh release upload $env:GITHUB_REF_NAME BibliaComparativa-win32-x64.zip --clobber
