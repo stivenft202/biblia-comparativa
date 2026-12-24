@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.7';
+const APP_VERSION = '0.2.8';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -71,12 +71,14 @@ function renderVersionBar() {
     store.set('mainVer', mainVer); store.set('compare', compare);
     renderAll();
   };
+  $('compareSummary').textContent = compare.length
+    ? '→ ' + compare.map((v) => ({rv1909:'RV1909',blm:'BLM',kjv:'KJV',grc:'Griego',hbo:'Hebreo'}[v])).join(' + ') : '→ ninguna';
   document.querySelectorAll('[data-cmp]').forEach((el) => el.onchange = () => {
     if (el.checked) {
       if (compare.length >= 2) { el.checked = false; toast('Máximo 2 versiones comparadas a la vez.'); return; }
       compare.push(el.dataset.cmp);
     } else compare = compare.filter((v) => v !== el.dataset.cmp);
-    store.set('compare', compare); renderVerses();
+    store.set('compare', compare); renderVersionBar(); renderVerses();
   });
 }
 
@@ -479,6 +481,9 @@ function renderPicker() {
   document.querySelector('.picker-card').scrollTop = 0;
 }
 $('booksBtn').onclick = openPicker;
+$('compareBtn').onclick = () => { renderVersionBar(); $('compareDialog').hidden = false; };
+$('compareClose').onclick = () => { $('compareDialog').hidden = true; };
+$('compareDialog').addEventListener('click', (e) => { if (e.target === $('compareDialog')) $('compareDialog').hidden = true; });
 $('pickerClose').onclick = () => { $('picker').hidden = true; };
 $('picker').addEventListener('click', (e) => { if (e.target === $('picker')) $('picker').hidden = true; });
 $('pickerBack').onclick = () => {

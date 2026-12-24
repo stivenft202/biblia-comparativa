@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="topControls">
 <header>
   <div class="brand">📖 Biblia Comparativa <span id="version"></span><span class="version-badge" id="activeVersion" title="Versión que estás leyendo"></span></div>
   <div class="searchbar">
@@ -24,14 +25,15 @@
   <label>Leer en:
     <select id="mainVersion"></select>
   </label>
-  <span>Comparar debajo (máx. 2):</span>
-  <span id="compareChecks"></span>
+  <button id="compareBtn">⚖️ Comparar versiones</button>
+  <span id="compareSummary"></span>
 </div>
 <div id="stickyBar">
   <button id="booksBtn" class="update">📚 Libros</button>
   <button id="updateBtnMobile" class="update">⟳ ACTUALIZACIONES</button>
   <span id="currentRef"></span>
   <div id="chapterStrip" title="Desliza para ver los capítulos"></div>
+</div>
 </div>
 <main>
   <aside id="sidebar">
@@ -71,6 +73,14 @@
     </div>
     <input id="pickerSearch" type="text" placeholder="🔎 Buscar libro…">
     <div id="pickerBody"></div>
+  </div>
+</div>
+<div id="compareDialog" hidden>
+  <div class="dialog-card">
+    <h2>⚖️ Comparar versiones</h2>
+    <p>Elige hasta 2 versiones para verlas debajo de cada versículo.</p>
+    <div id="compareChecks"></div>
+    <div class="dialog-buttons"><button id="compareClose" class="update">Listo</button></div>
   </div>
 </div>
 <div id="menu" hidden></div>
