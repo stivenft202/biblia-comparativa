@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Biblia Comparativa</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">📖 Biblia Comparativa <span id="version"></span></div>
+  <div class="searchbar">
+    <input id="search" type="text" placeholder="Buscar palabra o referencia (ej. Juan 3:16)">
+    <button id="searchBtn">Buscar</button>
+  </div>
+  <div class="tools">
+    <button id="fontDown" title="Letra más pequeña">A-</button>
+    <button id="fontUp" title="Letra más grande">A+</button>
+    <button id="themeBtn" title="Tema claro/oscuro">🌓</button>
+    <button id="updateBtn" class="update">⟳ ACTUALIZACIONES</button>
+  </div>
+</header>
+<main>
+  <aside id="sidebar">
+    <div class="side-title">Libros (piloto)</div>
+    <div id="books"></div>
+    <div class="side-title">Capítulo</div>
+    <div id="chapters"></div>
+    <div class="side-title">⭐ Favoritos</div>
+    <div id="favorites"></div>
+  </aside>
+  <section id="reader">
+    <div id="daily"></div>
+    <h1 id="refTitle"></h1>
+    <div id="compareBar">
+      Comparar debajo:
+      <label><input type="checkbox" disabled> Inglés (King James) — próximamente</label>
+      <label><input type="checkbox" disabled> Griego / Hebreo — próximamente</label>
+    </div>
+    <div id="verses"></div>
+    <div id="nav">
+      <button id="prevCh">← Capítulo anterior</button>
+      <button id="nextCh">Capítulo siguiente →</button>
+    </div>
+  </section>
+</main>
+<div id="menu" hidden></div>
+<div id="toast" hidden></div>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
