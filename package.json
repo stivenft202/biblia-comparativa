@@ -1,1 +1,20 @@
-{"author": "Remainder Studios", "description": "Biblia comparativa: lee en español y compara con inglés, griego y hebreo", "devDependencies": {"@electron/packager": "^18.3.6", "electron": "^35.0.0"}, "license": "UNLICENSED", "main": "src/main.js", "name": "biblia-comparativa", "private": true, "scripts": {"package:win": "electron-packager . BibliaComparativa --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --icon=assets/icon.ico --ignore=\"^/dist($|/)\" --ignore=\"^/screenshots($|/)\" --ignore=\"^/versiones($|/)\" --ignore=\"^/piloto($|/)\" --ignore=\"^/usfm($|/)\"", "start": "electron .", "test": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js"}, "version": "0.1.1"}
+{
+  "author": "Remainder Studios",
+  "description": "Biblia comparativa: lee en español y compara con inglés, griego y hebreo",
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^35.0.0"
+  },
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "name": "biblia-comparativa",
+  "private": true,
+  "scripts": {
+    "package:win": "electron-packager . BibliaComparativa --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --icon=assets/icon.ico --ignore=\"^/dist($|/)\" --ignore=\"^/screenshots($|/)\" --ignore=\"^/versiones($|/)\" --ignore=\"^/piloto($|/)\" --ignore=\"^/usfm($|/)\"",
+    "start": "electron .",
+    "test": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "version": "0.2.0"
+}

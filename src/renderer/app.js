@@ -1,81 +1,162 @@
-const BIBLIA = window.BIBLIA;
-const ORDER = ['GEN', 'PSA', 'JHN', 'ROM'];
+const DATA = window.BIBLIA;
+const BOOKS = DATA.libros;
+const VERSIONS = DATA.versiones;
+const VORDER = ['rv1909', 'blm', 'kjv', 'grc', 'hbo'];
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('bc_' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('bc_' + k, JSON.stringify(v)); }
 };
 let book = store.get('book', 'JHN');
 let chapter = store.get('chapter', 1);
+let mainVer = store.get('mainVer', 'rv1909');
+let compare = store.get('compare', ['kjv']);
 let fontSize = store.get('font', 18);
 let favorites = store.get('favs', []);
 let notes = store.get('notes', {});
 let highlights = store.get('hl', {});
 
 const $ = (id) => document.getElementById(id);
+const bookInfo = (c) => BOOKS.find((b) => b.c === c);
 const key = (b, c, v) => `${b} ${c}:${v}`;
-const refName = (b, c, v) => `${BIBLIA[b].nombre} ${c}:${v}`;
-
+const refName = (b, c, v) => `${bookInfo(b).es} ${c}:${v}`;
+const verseText = (ver, b, c, v) => {
+  const bk = VERSIONS[ver].libros[b];
+  if (!bk || !bk[c - 1]) return null;
+  return bk[c - 1][v - 1] || null;
+};
+const chaptersOf = (b) => {
+  for (const ver of VORDER) {
+    const bk = VERSIONS[ver].libros[b];
+    if (bk) return bk.length;
+  }
+  return 0;
+};
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
-  setTimeout(() => { t.hidden = true; }, 3200);
+  setTimeout(() => { t.hidden = true; }, 3400);
+}
+function savePos() { store.set('book', book); store.set('chapter', chapter); }
+
+// Transliteración simple griego/hebreo (pronunciación aproximada)
+function translit(text, ver) {
+  if (ver === 'grc') {
+    const map = { α:'a',β:'b',γ:'g',δ:'d',ε:'e',ζ:'z',η:'ē',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'y',φ:'ph',χ:'ch',ψ:'ps',ω:'ō' };
+    return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/ου/g, 'ou').replace(/ει/g, 'ei').replace(/αι/g, 'ai').replace(/οι/g, 'oi')
+      .split('').map((ch) => map[ch] ?? ch).join('');
+  }
+  if (ver === 'hbo') {
+    const map = {'א':'ʾ','ב':'b','ג':'g','ד':'d','ה':'h','ו':'w','ז':'z','ח':'ḥ','ט':'ṭ','י':'y','כ':'k','ך':'k','ל':'l','מ':'m','ם':'m','נ':'n','ן':'n','ס':'s','ע':'ʿ','פ':'p','ף':'p','צ':'ṣ','ץ':'ṣ','ק':'q','ר':'r','ש':'sh','ת':'t','ְ':'e','ֱ':'e','ֲ':'a','ֳ':'o','ִ':'i','ֵ':'e','ֶ':'e','ַ':'a','ָ':'a','ֹ':'o','ֻ':'u','ּ':'','ׁ':'','ׂ':'','׃':'','־':'-'};
+    return text.split('').map((ch) => map[ch] ?? (/[֑-ֽֿ׀ׅׄ]/.test(ch) ? '' : ch)).join('')
+      .replace(/\s+/g, ' ').trim();
+  }
+  return '';
 }
 
-function chaptersOf(b) { return Object.keys(BIBLIA[b].capitulos).map(Number).sort((a, c) => a - c); }
+function renderVersionBar() {
+  $('activeVersion').textContent = VERSIONS[mainVer].nombre;
+  $('mainVersion').innerHTML = VORDER.map((v) =>
+    `<option value="${v}" ${v === mainVer ? 'selected' : ''}>${VERSIONS[v].nombre}</option>`).join('');
+  $('compareChecks').innerHTML = VORDER.filter((v) => v !== mainVer).map((v) =>
+    `<label><input type="checkbox" data-cmp="${v}" ${compare.includes(v) ? 'checked' : ''}> ${VERSIONS[v].nombre}</label>`).join('');
+  $('mainVersion').onchange = () => {
+    mainVer = $('mainVersion').value;
+    compare = compare.filter((v) => v !== mainVer);
+    store.set('mainVer', mainVer); store.set('compare', compare);
+    renderAll();
+  };
+  document.querySelectorAll('[data-cmp]').forEach((el) => el.onchange = () => {
+    if (el.checked) {
+      if (compare.length >= 2) { el.checked = false; toast('Máximo 2 versiones comparadas a la vez.'); return; }
+      compare.push(el.dataset.cmp);
+    } else compare = compare.filter((v) => v !== el.dataset.cmp);
+    store.set('compare', compare); renderVerses();
+  });
+}
 
 function renderBooks() {
-  $('books').innerHTML = ORDER.map((b) =>
-    `<button class="book ${b === book ? 'active' : ''}" data-book="${b}">${BIBLIA[b].nombre}</button>`).join('');
+  const btn = (b) => `<button class="book ${b.c === book ? 'active' : ''}" data-book="${b.c}">${b.es}</button>`;
+  $('booksOT').innerHTML = BOOKS.slice(0, 39).map(btn).join('');
+  $('booksNT').innerHTML = BOOKS.slice(39).map(btn).join('');
   document.querySelectorAll('[data-book]').forEach((el) => el.onclick = () => {
     book = el.dataset.book; chapter = 1; savePos(); renderAll();
   });
-  $('chapters').innerHTML = chaptersOf(book).map((c) =>
+  $('chapters').innerHTML = Array.from({ length: chaptersOf(book) }, (_, i) => i + 1).map((c) =>
     `<button class="ch ${c === chapter ? 'active' : ''}" data-ch="${c}">${c}</button>`).join('');
   document.querySelectorAll('[data-ch]').forEach((el) => el.onclick = () => {
     chapter = Number(el.dataset.ch); savePos(); renderAll();
   });
   $('favorites').innerHTML = favorites.length
-    ? favorites.map((f) => `<button class="fav" data-fav="${f}">⭐ ${refName(...f.split(/ (\d+):(\d+)/).filter(Boolean).length ? parseKey(f) : [])}</button>`).join('')
+    ? favorites.map((f) => { const [b, c, v] = parseKey(f);
+        return `<button class="fav" data-fav="${f}">⭐ ${refName(b, c, v)}</button>`; }).join('')
     : '<div style="color:var(--muted);font-size:13px">Toca un versículo para marcarlo.</div>';
   document.querySelectorAll('[data-fav]').forEach((el) => el.onclick = () => {
     const [b, c] = parseKey(el.dataset.fav); book = b; chapter = c; savePos(); renderAll();
   });
+  renderPlan();
 }
-
 function parseKey(k) {
   const m = k.match(/^(\w+) (\d+):(\d+)$/);
   return [m[1], Number(m[2]), Number(m[3])];
 }
 
-function savePos() { store.set('book', book); store.set('chapter', chapter); }
+function renderPlan() {
+  // Plan Biblia en un año: capítulos repartidos en 365 días
+  const all = [];
+  for (const b of BOOKS) for (let c = 1; c <= chaptersOf(b.c); c++) all.push([b.c, c]);
+  const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  const per = Math.ceil(all.length / 365);
+  const today = all.slice((day - 1) * per, day * per);
+  $('plan').innerHTML = `<div style="font-size:13px;color:var(--muted)">Día ${day} de 365</div>` +
+    today.map(([b, c]) => `<button class="fav" data-plan="${b}|${c}">📖 ${bookInfo(b).es} ${c}</button>`).join('');
+  document.querySelectorAll('[data-plan]').forEach((el) => el.onclick = () => {
+    const [b, c] = el.dataset.plan.split('|'); book = b; chapter = Number(c); savePos(); renderAll();
+  });
+}
 
 function renderVerses() {
-  $('refTitle').textContent = `${BIBLIA[book].nombre} ${chapter}`;
-  const verses = BIBLIA[book].capitulos[chapter];
-  $('verses').innerHTML = Object.keys(verses).map(Number).sort((a, b) => a - b).map((v) => {
-    const k = key(book, chapter, v);
+  $('refTitle').textContent = `${bookInfo(book).es} ${chapter}`;
+  const bk = VERSIONS[mainVer].libros[book];
+  if (!bk || !bk[chapter - 1]) {
+    $('verses').innerHTML = `<p>Este libro no está en ${VERSIONS[mainVer].nombre} ` +
+      `(${mainVer === 'grc' ? 'el griego es solo Nuevo Testamento' : mainVer === 'hbo' ? 'el hebreo es solo Antiguo Testamento' : ''}). ` +
+      `Cambia la versión principal arriba.</p>`;
+    return;
+  }
+  const verses = bk[chapter - 1];
+  const rtl = mainVer === 'hbo' ? ' dir="rtl" style="text-align:right"' : '';
+  $('verses').innerHTML = verses.map((text, i) => {
+    const v = i + 1; const k = key(book, chapter, v);
     const star = favorites.includes(k) ? ' <span class="star">⭐</span>' : '';
     const note = notes[k] ? `<div class="note">📝 ${escapeHtml(notes[k])}</div>` : '';
-    return `<div class="verse ${highlights[k] || ''}" data-v="${v}" style="font-size:${fontSize}px"><span class="num">${v}</span>${escapeHtml(verses[v])}${star}</div>` +
-      `<div class="compare-row" hidden>Inglés / griego / hebreo: próximamente en la versión completa.</div>` + note;
+    let html = `<div class="verse ${highlights[k] || ''}" data-v="${v}" style="font-size:${fontSize}px"${rtl}><span class="num">${v}</span>${escapeHtml(text)}${star}</div>`;
+    for (const ver of compare) {
+      const t = verseText(ver, book, chapter, v);
+      if (t) {
+        const tr = (ver === 'grc' || ver === 'hbo')
+          ? `<div class="translit">${escapeHtml(translit(t, ver))}</div>` : '';
+        const dir = ver === 'hbo' ? ' dir="rtl" style="text-align:right"' : '';
+        html += `<div class="compare-row"${dir}><b>${VERSIONS[ver].nombre}:</b> ${escapeHtml(t)}${tr}</div>`;
+      }
+    }
+    return html + note;
   }).join('');
   document.querySelectorAll('.verse').forEach((el) => el.onclick = (e) => openMenu(e, Number(el.dataset.v)));
   window.scrollTo(0, 0);
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function openMenu(e, v) {
   const k = key(book, chapter, v);
-  const text = BIBLIA[book].capitulos[chapter][v];
+  const text = verseText(mainVer, book, chapter, v) || '';
   const menu = $('menu');
   menu.innerHTML = `
     <b>${refName(book, chapter, v)}</b>
     <button id="mFav">${favorites.includes(k) ? 'Quitar de favoritos' : '⭐ Añadir a favoritos'}</button>
     <button id="mCopy">📋 Copiar con referencia</button>
     <button id="mSpeak">🔊 Escuchar</button>
-    <button id="mCompare">🌐 Comparar debajo (próximamente)</button>
     <div class="colors">
       <button data-hl="hl1" style="background:#ffe58a"></button>
       <button data-hl="hl2" style="background:#b7e4c7"></button>
@@ -87,25 +168,22 @@ function openMenu(e, v) {
     <button id="mSaveNote">Guardar nota</button>
     <button id="mClose">Cerrar</button>`;
   menu.hidden = false;
-  menu.style.left = Math.min(e.clientX, innerWidth - 260) + 'px';
-  menu.style.top = Math.min(e.clientY, innerHeight - 380) + 'px';
+  menu.style.left = Math.min(e.clientX, innerWidth - 270) + 'px';
+  menu.style.top = Math.min(e.clientY, innerHeight - 400) + 'px';
   $('mClose').onclick = () => { menu.hidden = true; };
   $('mFav').onclick = () => {
     favorites = favorites.includes(k) ? favorites.filter((f) => f !== k) : [...favorites, k];
     store.set('favs', favorites); menu.hidden = true; renderAll();
   };
   $('mCopy').onclick = async () => {
-    await navigator.clipboard.writeText(`"${text}" — ${refName(book, chapter, v)} (RVR1909)`);
+    await navigator.clipboard.writeText(`"${text}" — ${refName(book, chapter, v)} (${VERSIONS[mainVer].nombre})`);
     menu.hidden = true; toast('Versículo copiado con referencia.');
   };
   $('mSpeak').onclick = () => {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(`${refName(book, chapter, v)}. ${text}`);
-    u.lang = 'es-ES'; speechSynthesis.speak(u); menu.hidden = true;
-  };
-  $('mCompare').onclick = () => {
-    menu.hidden = true;
-    toast('La comparación en inglés, griego y hebreo llega en la versión completa.');
+    u.lang = mainVer === 'kjv' ? 'en-US' : 'es-ES';
+    speechSynthesis.speak(u); menu.hidden = true;
   };
   menu.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     if (b.dataset.hl) highlights[k] = b.dataset.hl; else delete highlights[k];
@@ -117,7 +195,6 @@ function openMenu(e, v) {
     store.set('notes', notes); menu.hidden = true; renderVerses(); toast('Nota guardada.');
   };
 }
-
 document.addEventListener('click', (e) => {
   if (!$('menu').hidden && !$('menu').contains(e.target) && !e.target.closest('.verse')) $('menu').hidden = true;
 });
@@ -127,32 +204,38 @@ function normalize(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]
 function doSearch() {
   const q = $('search').value.trim();
   if (!q) return;
-  const ref = q.match(/^([a-záéíóúñ]+)\s+(\d+)(?::(\d+))?$/i);
+  const ref = q.match(/^([1-3]?\s?[a-záéíóúñ]+)\s+(\d+)(?::(\d+))?$/i);
   if (ref) {
-    const code = ORDER.find((b) => normalize(BIBLIA[b].nombre).startsWith(normalize(ref[1])));
-    if (code && BIBLIA[code].capitulos[ref[2]]) {
-      book = code; chapter = Number(ref[2]); savePos(); renderAll();
+    const name = normalize(ref[1].replace(/\s+/g, ' '));
+    const found = BOOKS.find((b) => normalize(b.es) === name || normalize(b.es).startsWith(name) ||
+      normalize(b.en) === name || normalize(b.en).startsWith(name));
+    if (found && Number(ref[2]) <= chaptersOf(found.c)) {
+      book = found.c; chapter = Number(ref[2]); savePos(); renderAll();
       if (ref[3]) setTimeout(() => {
         const el = document.querySelector(`[data-v="${ref[3]}"]`);
         if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '2px solid var(--accent)'; }
-      }, 60);
+      }, 80);
       return;
     }
   }
+  // Buscar en TODAS las versiones (incluye griego y hebreo)
   const needle = normalize(q);
   const results = [];
-  for (const b of ORDER) for (const c of chaptersOf(b)) {
-    const verses = BIBLIA[b].capitulos[c];
-    for (const v of Object.keys(verses)) {
-      if (normalize(verses[v]).includes(needle)) results.push([b, c, Number(v), verses[v]]);
-      if (results.length >= 80) break;
+  for (const ver of VORDER) {
+    for (const b of BOOKS) {
+      const bk = VERSIONS[ver].libros[b.c];
+      if (!bk) continue;
+      bk.forEach((verses, ci) => verses.forEach((t, vi) => {
+        if (results.length < 100 && t && normalize(t).includes(needle))
+          results.push([ver, b.c, ci + 1, vi + 1, t]);
+      }));
     }
-    if (results.length >= 80) break;
+    if (results.length >= 100) break;
   }
   $('refTitle').textContent = `Resultados para "${q}" (${results.length})`;
-  $('verses').innerHTML = results.length ? results.map(([b, c, v, t]) =>
-    `<div class="result" data-go="${b}|${c}|${v}"><b>${refName(b, c, v)}</b> — ${escapeHtml(t)}</div>`).join('')
-    : '<p>Sin resultados en los 4 libros del piloto.</p>';
+  $('verses').innerHTML = results.length ? results.map(([ver, b, c, v, t]) =>
+    `<div class="result" data-go="${b}|${c}|${v}"><b>${refName(b, c, v)}</b> · ${VERSIONS[ver].nombre} — ${escapeHtml(t)}</div>`).join('')
+    : '<p>Sin resultados.</p>';
   document.querySelectorAll('[data-go]').forEach((el) => el.onclick = () => {
     const [b, c] = el.dataset.go.split('|'); book = b; chapter = Number(c); savePos(); renderAll();
   });
@@ -161,14 +244,16 @@ function doSearch() {
 function dailyVerse() {
   const day = Math.floor(Date.now() / 86400000);
   const flat = [];
-  for (const b of ORDER) for (const c of chaptersOf(b))
-    for (const v of Object.keys(BIBLIA[b].capitulos[c])) flat.push([b, c, Number(v)]);
+  for (const b of BOOKS) {
+    const bk = VERSIONS.rv1909.libros[b.c];
+    bk.forEach((verses, ci) => verses.forEach((t, vi) => flat.push([b.c, ci + 1, vi + 1])));
+  }
   const [b, c, v] = flat[day % flat.length];
-  $('daily').innerHTML = `<b>🌅 Versículo del día</b><br>"${escapeHtml(BIBLIA[b].capitulos[c][v])}" — <b>${refName(b, c, v)}</b>` +
-    `<br><span style="color:var(--muted);font-size:13px">Plan Biblia en un año: próximamente con los 66 libros. Piloto con Génesis, Salmos, Juan y Romanos (RVR1909).</span>`;
+  $('daily').innerHTML = `<b>🌅 Versículo del día</b><br>"${escapeHtml(verseText('rv1909', b, c, v))}" — <b>${refName(b, c, v)}</b>` +
+    `<br><span style="color:var(--muted);font-size:13px">66 libros · Reina-Valera 1909, Biblia Libre Mundial, King James, griego (NT) y hebreo (AT), todo sin internet.</span>`;
 }
 
-function renderAll() { renderBooks(); renderVerses(); }
+function renderAll() { renderVersionBar(); renderBooks(); renderVerses(); }
 
 $('searchBtn').onclick = doSearch;
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
@@ -179,11 +264,25 @@ $('themeBtn').onclick = () => {
   store.set('theme', document.body.classList.contains('light') ? 'light' : 'dark');
 };
 if (store.get('theme', 'dark') === 'light') document.body.classList.add('light');
-$('prevCh').onclick = () => { if (chapter > 1) { chapter--; savePos(); renderAll(); } };
+$('prevCh').onclick = () => {
+  if (chapter > 1) { chapter--; }
+  else {
+    const i = BOOKS.findIndex((b) => b.c === book);
+    if (i > 0) { book = BOOKS[i - 1].c; chapter = chaptersOf(book); }
+  }
+  savePos(); renderAll();
+};
 $('nextCh').onclick = () => {
-  if (chapter < Math.max(...chaptersOf(book))) { chapter++; savePos(); renderAll(); }
+  if (chapter < chaptersOf(book)) { chapter++; }
+  else {
+    const i = BOOKS.findIndex((b) => b.c === book);
+    if (i < BOOKS.length - 1) { book = BOOKS[i + 1].c; chapter = 1; }
+  }
+  savePos(); renderAll();
 };
 
+// Actualizaciones: primero pregunta Instalar / Ahora no
+let pendingUpdate = null;
 $('updateBtn').onclick = async () => {
   if (!window.bibliaApp) { toast('Actualizaciones disponibles en la app instalada.'); return; }
   try {
@@ -191,9 +290,21 @@ $('updateBtn').onclick = async () => {
     const info = await window.bibliaApp.checkUpdate();
     if (!info.hasUpdate) { toast(`Ya tienes la última versión (${info.currentVersion}).`); return; }
     if (!info.asset) { toast('Hay versión nueva pero sin ZIP publicado.'); return; }
-    toast(`Descargando versión ${info.latestVersion}…`);
-    await window.bibliaApp.installUpdate(info);
+    pendingUpdate = info;
+    $('updateInfo').textContent = `Hay una versión nueva: v${info.latestVersion} (tienes la v${info.currentVersion}). ¿Quieres instalarla ahora?`;
+    $('updateNotes').textContent = info.notes || '';
+    $('updateDialog').hidden = false;
   } catch (err) { toast(err.message); }
+};
+$('updateLater').onclick = () => { $('updateDialog').hidden = true; pendingUpdate = null; };
+$('updateInstall').onclick = async () => {
+  if (!pendingUpdate) return;
+  $('updateDialog').hidden = true;
+  try {
+    toast(`Descargando versión ${pendingUpdate.latestVersion}…`);
+    await window.bibliaApp.installUpdate(pendingUpdate);
+  } catch (err) { toast(err.message); }
+  pendingUpdate = null;
 };
 if (window.bibliaApp) {
   window.bibliaApp.getInfo().then((i) => { $('version').textContent = 'v' + i.version; });

@@ -7,7 +7,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">📖 Biblia Comparativa <span id="version"></span><span class="version-badge" id="activeVersion" title="Versión que estás leyendo">Reina-Valera 1909</span></div>
+  <div class="brand">📖 Biblia Comparativa <span id="version"></span><span class="version-badge" id="activeVersion" title="Versión que estás leyendo"></span></div>
   <div class="searchbar">
     <input id="search" type="text" placeholder="Buscar palabra o referencia (ej. Juan 3:16)">
     <button id="searchBtn">Buscar</button>
@@ -19,23 +19,29 @@
     <button id="updateBtn" class="update">⟳ ACTUALIZACIONES</button>
   </div>
 </header>
+<div id="versionBar">
+  <label>Leer en:
+    <select id="mainVersion"></select>
+  </label>
+  <span>Comparar debajo (máx. 2):</span>
+  <span id="compareChecks"></span>
+</div>
 <main>
   <aside id="sidebar">
-    <div class="side-title">Libros (piloto)</div>
-    <div id="books"></div>
+    <div class="side-title">Antiguo Testamento</div>
+    <div id="booksOT"></div>
+    <div class="side-title">Nuevo Testamento</div>
+    <div id="booksNT"></div>
     <div class="side-title">Capítulo</div>
     <div id="chapters"></div>
     <div class="side-title">⭐ Favoritos</div>
     <div id="favorites"></div>
+    <div class="side-title">📅 Plan Biblia en un año</div>
+    <div id="plan"></div>
   </aside>
   <section id="reader">
     <div id="daily"></div>
     <h1 id="refTitle"></h1>
-    <div id="compareBar">
-      Comparar debajo:
-      <label><input type="checkbox" disabled> Inglés (King James) — próximamente</label>
-      <label><input type="checkbox" disabled> Griego / Hebreo — próximamente</label>
-    </div>
     <div id="verses"></div>
     <div id="nav">
       <button id="prevCh">← Capítulo anterior</button>
@@ -44,8 +50,24 @@
   </section>
 </main>
 <div id="menu" hidden></div>
+<div id="updateDialog" hidden>
+  <div class="dialog-card">
+    <h2>⬆️ Actualización disponible</h2>
+    <p id="updateInfo"></p>
+    <p id="updateNotes"></p>
+    <div class="dialog-buttons">
+      <button id="updateInstall" class="update">Instalar</button>
+      <button id="updateLater">Ahora no</button>
+    </div>
+  </div>
+</div>
 <div id="toast" hidden></div>
 <script src="datos.js"></script>
+<script src="datos-rv1909.js"></script>
+<script src="datos-blm.js"></script>
+<script src="datos-kjv.js"></script>
+<script src="datos-grc.js"></script>
+<script src="datos-hbo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

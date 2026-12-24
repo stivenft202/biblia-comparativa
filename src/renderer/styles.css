@@ -39,3 +39,14 @@ main{display:flex;min-height:calc(100vh - 65px)}
 .result b{color:var(--accent)}
 
 .version-badge{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#1D4E89;color:#fff!important;font-size:12px;font-weight:700;vertical-align:middle}
+#versionBar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:9px 16px;background:var(--panel);border-bottom:1px solid rgba(128,128,128,.3);font-size:14px}
+#versionBar select{padding:7px 10px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--accent);font-weight:700}
+#compareChecks label{margin-right:14px;cursor:pointer}
+.translit{font-style:italic;opacity:.85;font-size:.92em;margin-top:2px}
+#updateDialog{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:flex;align-items:center;justify-content:center}
+#updateDialog[hidden]{display:none}
+.dialog-card{background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:14px;padding:24px;max-width:460px;width:92%;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.dialog-card h2{margin-top:0}
+#updateNotes{color:var(--muted);white-space:pre-wrap;max-height:160px;overflow-y:auto}
+.dialog-buttons{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
+.dialog-buttons button{padding:11px 22px;font-size:15px}
