@@ -361,6 +361,10 @@ $('updateInstall').onclick = async () => {
 if (window.bibliaApp) {
   window.bibliaApp.getInfo().then((i) => { $('version').textContent = 'v' + i.version; });
   window.bibliaApp.onUpdateProgress((d) => toast(d.message));
+} else {
+  // Android (Capacitor): sin actualizador de escritorio; se actualiza instalando el APK nuevo.
+  $('updateBtn').hidden = true;
+  $('version').textContent = 'Android';
 }
 
 dailyVerse();
