@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.4.0';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -141,7 +141,7 @@ function renderVerses() {
   }
   const verses = bk[chapter - 1];
   const rtl = mainVer === 'hbo' ? ' dir="rtl" style="text-align:right"' : '';
-  $('verses').innerHTML = verses.map((text, i) => {
+  $('verses').innerHTML = (typeof contextCard==='function'?contextCard(book):'') + verses.map((text, i) => {
     const v = i + 1; const k = key(book, chapter, v);
     const star = favorites.includes(k) ? ' <span class="star">⭐</span>' : '';
     const note = notes[k] ? `<div class="note">📝 ${escapeHtml(notes[k])}</div>` : '';
@@ -156,7 +156,7 @@ function renderVerses() {
             `<span class="iw" data-word="${escapeHtml(w)}" data-gloss="${escapeHtml(g)}" data-strong="${st || ''}" data-ver="${ver}"><span class="orig">${escapeHtml(w)}</span><span class="gloss">${escapeHtml(g)}</span></span>`).join('') +
           '</div></div>';
       } else {
-        html += `<div class="compare-row"><b>${VERSIONS[ver].nombre}:</b> ${escapeHtml(t)}</div>`;
+        html += `<div class="compare-row"><b>${VERSIONS[ver].nombre}:</b> ${diffHighlight(text,t)}</div>`;
       }
     }
     return html + note;
@@ -167,6 +167,16 @@ function renderVerses() {
 }
 
 
+// Diferencias resaltadas: marca en la versión comparada las palabras que no están en la principal
+function diffHighlight(mainText, cmpText) {
+  const norm=(w)=>normalize(w).replace(/[^a-z0-9ñ]/g,'');
+  const mainSet=new Set(mainText.split(/\s+/).map(norm).filter(Boolean));
+  return cmpText.split(/(\s+)/).map((tok)=>{
+    if(!tok.trim())return tok;
+    const n=norm(tok);
+    return (n&&!mainSet.has(n))?`<mark class="diff">${escapeHtml(tok)}</mark>`:escapeHtml(tok);
+  }).join('');
+}
 function interWords(ver, b, c, v) {
   const data = (window.BIBLIA.inter || {})[ver];
   const bk = data && data[b];
