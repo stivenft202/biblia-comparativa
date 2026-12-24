@@ -177,3 +177,22 @@ main{display:flex;min-height:calc(100vh - 65px)}
 .tl-year{position:absolute;left:-132px;width:96px;text-align:right;font-weight:700;color:var(--accent)}
 .tl-dot{position:absolute;left:-31px;top:18px;width:15px;height:15px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
 @media (max-width:760px){.timeline{margin-left:86px}.tl-year{left:-108px;width:76px;font-size:13px}.map-box{height:360px}}
+
+/* v0.3.1 botón Menú claro + Comparar versiones sin cortarse en móvil */
+@media (max-width:760px){
+  #versionBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;overflow:visible}
+  #versionBar label{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+  #versionBar select{flex:1;min-width:0;max-width:none;width:100%}
+  #compareBtn{white-space:normal;text-align:center;line-height:1.15;padding:7px 9px;font-size:13px;max-width:132px}
+  #compareSummary{grid-column:1/-1;white-space:normal}
+  #compareSummary:empty{display:none}
+  #stickyBar{flex-wrap:wrap;gap:7px}
+  #homeBtn,#booksBtn,#updateBtnMobile{flex:1 1 0;min-width:0;white-space:nowrap;padding:9px 4px;font-size:13px;text-align:center}
+  #currentRef{order:4}
+  #chapterStrip{order:5;flex:1 1 100%;min-width:0}
+}
+@media (max-width:760px){
+  #homeBtn,#booksBtn{flex:.75 1 0}
+  #updateBtnMobile{flex:1.5 1 0;font-size:11.5px;letter-spacing:0}
+  #currentRef{flex:0 0 auto}
+}
