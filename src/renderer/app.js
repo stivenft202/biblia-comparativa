@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.8';
+const APP_VERSION = '0.3.0';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -209,6 +209,8 @@ function openMenu(e, v) {
     <button id="mFav">${favorites.includes(k) ? 'Quitar de favoritos' : '⭐ Añadir a favoritos'}</button>
     <button id="mCopy">📋 Copiar con referencia</button>
     <button id="mSpeak">🔊 Escuchar</button>
+    <button id="mCross">🔗 Referencias cruzadas</button>
+    <button id="mImage">🖼️ Compartir como imagen</button>
     <div class="colors">
       <button data-hl="hl1" style="background:#ffe58a"></button>
       <button data-hl="hl2" style="background:#b7e4c7"></button>
@@ -237,6 +239,8 @@ function openMenu(e, v) {
     u.lang = mainVer === 'kjv' ? 'en-US' : 'es-ES';
     speechSynthesis.speak(u); menu.hidden = true;
   };
+  $('mCross').onclick=()=>{menu.hidden=true;showCross(book,chapter,v);};
+  $('mImage').onclick=()=>{menu.hidden=true;shareVerseImage(book,chapter,v);};
   menu.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     if (b.dataset.hl) highlights[k] = b.dataset.hl; else delete highlights[k];
     store.set('hl', highlights); menu.hidden = true; renderVerses();
@@ -301,7 +305,7 @@ function dailyVerse() {
     bk.forEach((verses, ci) => verses.forEach((t, vi) => flat.push([b.c, ci + 1, vi + 1])));
   }
   const [b, c, v] = flat[day % flat.length];
-  $('daily').innerHTML = `<b>🌅 Versículo del día</b><br>"${escapeHtml(verseText('rv1909', b, c, v))}" — <b>${refName(b, c, v)}</b>` +
+  const _d=$('homeDaily'); if(_d) _d.innerHTML = `<b>🌅 Versículo del día</b><br>"${escapeHtml(verseText('rv1909', b, c, v))}" — <b>${refName(b, c, v)}</b>` +
     `<br><span style="color:var(--muted);font-size:13px">66 libros · Reina-Valera 1909, Biblia Libre Mundial, King James, griego (NT) y hebreo (AT), todo sin internet.</span>`;
 }
 

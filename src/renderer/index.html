@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<section id="homeView"></section>
+<div id="lecturaView" hidden>
 <div id="topControls">
 <header>
   <div class="brand">📖 Biblia Comparativa <span id="version"></span><span class="version-badge" id="activeVersion" title="Versión que estás leyendo"></span></div>
@@ -29,6 +31,7 @@
   <span id="compareSummary"></span>
 </div>
 <div id="stickyBar">
+  <button id="homeBtn" class="update">🏠 Menú</button>
   <button id="booksBtn" class="update">📚 Libros</button>
   <button id="updateBtnMobile" class="update">⟳ ACTUALIZACIONES</button>
   <span id="currentRef"></span>
@@ -51,7 +54,6 @@
     <div id="plan"></div>
   </aside>
   <section id="reader">
-    <div id="daily"></div>
     <h1 id="refTitle"></h1>
     <div id="verses"></div>
     <div id="nav">
@@ -60,6 +62,8 @@
     </div>
   </section>
 </main>
+</div>
+<section id="extraView" hidden></section>
 <div id="picker" hidden>
   <div class="picker-card">
     <div class="picker-head">
@@ -111,6 +115,8 @@
 <script src="datos-inter-hbo4.js"></script>
 <script src="datos-inter-hbo5.js"></script>
 <script src="datos-inter-grc.js"></script>
+<script src="datos-cruces.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
