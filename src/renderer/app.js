@@ -302,7 +302,7 @@ function dailyVerse() {
     `<br><span style="color:var(--muted);font-size:13px">66 libros · Reina-Valera 1909, Biblia Libre Mundial, King James, griego (NT) y hebreo (AT), todo sin internet.</span>`;
 }
 
-function renderAll() { renderVersionBar(); renderBooks(); renderVerses(); }
+function renderAll() { renderVersionBar(); renderBooks(); renderSticky(); renderVerses(); }
 
 $('tabOT').onclick = () => { testament = 'OT'; tabManual = true; renderBooks(); };
 $('tabNT').onclick = () => { testament = 'NT'; tabManual = true; renderBooks(); };
@@ -366,6 +366,89 @@ if (window.bibliaApp) {
   $('updateBtn').hidden = true;
   $('version').textContent = 'Android';
 }
+
+
+// v0.2.4 barra fija: libro actual + capítulos deslizable (marquesina)
+function renderSticky() {
+  $('currentRef').textContent = `${bookInfo(book).es} ${chapter}`;
+  $('chapterStrip').innerHTML = Array.from({ length: chaptersOf(book) }, (_, i) => i + 1).map((c) =>
+    `<button class="ch ${c === chapter ? 'active' : ''}" data-strip="${c}">${c}</button>`).join('');
+  document.querySelectorAll('[data-strip]').forEach((el) => el.onclick = () => {
+    chapter = Number(el.dataset.strip); savePos(); renderAll();
+  });
+  const act = document.querySelector('#chapterStrip .ch.active');
+  if (act) { const strip = $('chapterStrip'); strip.scrollLeft = Math.max(0, act.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + act.clientWidth / 2); }
+}
+
+// v0.2.4 selector: libro (pestañas AT/NT) -> capítulo -> versículo
+let pickerStep = 'books', pickerBook = null, pickerChapter = null, pickerTestament = 'NT';
+function versesOf(b, c) {
+  for (const ver of ['rv1909', 'blm', 'kjv', 'grc', 'hbo']) {
+    const bk = VERSIONS[ver].libros[b];
+    if (bk && bk[c - 1]) return bk[c - 1].length;
+  }
+  return 0;
+}
+function openPicker() {
+  pickerStep = 'books'; pickerBook = null; pickerChapter = null;
+  pickerTestament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT';
+  $('pickerSearch').value = '';
+  $('picker').hidden = false;
+  renderPicker();
+}
+function renderPicker() {
+  $('pTabOT').classList.toggle('active', pickerTestament === 'OT');
+  $('pTabNT').classList.toggle('active', pickerTestament === 'NT');
+  $('pickerTabs').style.display = pickerStep === 'books' ? '' : 'none';
+  $('pickerSearch').style.display = pickerStep === 'books' ? '' : 'none';
+  $('pickerBack').hidden = pickerStep === 'books';
+  const body = $('pickerBody');
+  if (pickerStep === 'books') {
+    $('pickerTitle').textContent = 'Elige un libro';
+    const q = normalize(($('pickerSearch').value || '').trim());
+    const list = BOOKS.slice(pickerTestament === 'OT' ? 0 : 39, pickerTestament === 'OT' ? 39 : 66)
+      .filter((b) => !q || normalize(b.es).includes(q) || normalize(b.en).includes(q));
+    body.innerHTML = '<div class="picker-books">' + (list.length ? list.map((b) =>
+      `<button class="${b.c === book ? 'active' : ''}" data-pbook="${b.c}">${b.es}</button>`).join('')
+      : '<div style="color:var(--muted)">Sin libros con ese nombre.</div>') + '</div>';
+    body.querySelectorAll('[data-pbook]').forEach((el) => el.onclick = () => {
+      pickerBook = el.dataset.pbook; pickerStep = 'chapters'; renderPicker();
+    });
+  } else if (pickerStep === 'chapters') {
+    $('pickerTitle').textContent = `${bookInfo(pickerBook).es} · elige capítulo`;
+    body.innerHTML = '<div class="picker-nums">' +
+      Array.from({ length: chaptersOf(pickerBook) }, (_, i) => i + 1).map((c) =>
+        `<button class="${pickerBook === book && c === chapter ? 'active' : ''}" data-pch="${c}">${c}</button>`).join('') + '</div>';
+    body.querySelectorAll('[data-pch]').forEach((el) => el.onclick = () => {
+      pickerChapter = Number(el.dataset.pch); pickerStep = 'verses'; renderPicker();
+    });
+  } else {
+    $('pickerTitle').textContent = `${bookInfo(pickerBook).es} ${pickerChapter} · elige versículo`;
+    body.innerHTML = '<div class="picker-nums">' +
+      Array.from({ length: versesOf(pickerBook, pickerChapter) }, (_, i) => i + 1).map((v) =>
+        `<button data-pv="${v}">${v}</button>`).join('') + '</div>';
+    body.querySelectorAll('[data-pv]').forEach((el) => el.onclick = () => {
+      book = pickerBook; chapter = pickerChapter;
+      testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; tabManual = false;
+      savePos(); $('picker').hidden = true; renderAll();
+      const v = el.dataset.pv;
+      setTimeout(() => {
+        const target = document.querySelector(`.verse[data-v="${v}"]`);
+        if (target) { target.scrollIntoView({ block: 'center' }); target.style.outline = '3px solid var(--accent)'; }
+      }, 80);
+    });
+  }
+  document.querySelector('.picker-card').scrollTop = 0;
+}
+$('booksBtn').onclick = openPicker;
+$('pickerClose').onclick = () => { $('picker').hidden = true; };
+$('picker').addEventListener('click', (e) => { if (e.target === $('picker')) $('picker').hidden = true; });
+$('pickerBack').onclick = () => {
+  pickerStep = pickerStep === 'verses' ? 'chapters' : 'books'; renderPicker();
+};
+$('pTabOT').onclick = () => { pickerTestament = 'OT'; renderPicker(); };
+$('pTabNT').onclick = () => { pickerTestament = 'NT'; renderPicker(); };
+$('pickerSearch').addEventListener('input', renderPicker);
 
 dailyVerse();
 renderAll();

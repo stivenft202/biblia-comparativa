@@ -27,6 +27,11 @@
   <span>Comparar debajo (máx. 2):</span>
   <span id="compareChecks"></span>
 </div>
+<div id="stickyBar">
+  <button id="booksBtn" class="update">📚 Libros</button>
+  <span id="currentRef"></span>
+  <div id="chapterStrip" title="Desliza para ver los capítulos"></div>
+</div>
 <main>
   <aside id="sidebar">
     <div class="tabs">
@@ -52,6 +57,21 @@
     </div>
   </section>
 </main>
+<div id="picker" hidden>
+  <div class="picker-card">
+    <div class="picker-head">
+      <button id="pickerBack" hidden>← Volver</button>
+      <b id="pickerTitle">Elige un libro</b>
+      <button id="pickerClose">✕</button>
+    </div>
+    <div class="tabs" id="pickerTabs">
+      <button id="pTabOT" class="tab">Antiguo Testamento</button>
+      <button id="pTabNT" class="tab">Nuevo Testamento</button>
+    </div>
+    <input id="pickerSearch" type="text" placeholder="🔎 Buscar libro…">
+    <div id="pickerBody"></div>
+  </div>
+</div>
 <div id="menu" hidden></div>
 <div id="updateDialog" hidden>
   <div class="dialog-card">
