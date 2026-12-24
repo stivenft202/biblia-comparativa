@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.5';
+const APP_VERSION = '0.2.6';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -323,7 +323,7 @@ $('prevCh').onclick = () => {
     const i = BOOKS.findIndex((b) => b.c === book);
     if (i > 0) { book = BOOKS[i - 1].c; chapter = chaptersOf(book); }
   }
-  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll();
+  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll(); window.scrollTo(0, 0);
 };
 $('nextCh').onclick = () => {
   if (chapter < chaptersOf(book)) { chapter++; }
@@ -331,7 +331,7 @@ $('nextCh').onclick = () => {
     const i = BOOKS.findIndex((b) => b.c === book);
     if (i < BOOKS.length - 1) { book = BOOKS[i + 1].c; chapter = 1; }
   }
-  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll();
+  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll(); window.scrollTo(0, 0);
 };
 
 // Actualizaciones: primero pregunta Instalar / Cancelar (escritorio y Android)
@@ -405,6 +405,9 @@ if (window.bibliaApp) {
 
 // v0.2.4 barra fija: libro actual + capítulos deslizable (marquesina)
 function renderSticky() {
+  const bi = BOOKS.findIndex((b) => b.c === book);
+  $('prevCh').disabled = bi === 0 && chapter === 1;
+  $('nextCh').disabled = bi === BOOKS.length - 1 && chapter === chaptersOf(book);
   $('currentRef').textContent = `${bookInfo(book).es} ${chapter}`;
   $('chapterStrip').innerHTML = Array.from({ length: chaptersOf(book) }, (_, i) => i + 1).map((c) =>
     `<button class="ch ${c === chapter ? 'active' : ''}" data-strip="${c}">${c}</button>`).join('');
