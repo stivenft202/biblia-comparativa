@@ -1,3 +1,4 @@
+const APP_VERSION = '0.2.5';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -333,38 +334,72 @@ $('nextCh').onclick = () => {
   testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll();
 };
 
-// Actualizaciones: primero pregunta Instalar / Ahora no
+// Actualizaciones: primero pregunta Instalar / Cancelar (escritorio y Android)
 let pendingUpdate = null;
-$('updateBtn').onclick = async () => {
-  if (!window.bibliaApp) { toast('Actualizaciones disponibles en la app instalada.'); return; }
+function versionParts(v) { return String(v).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0); }
+function isNewer(latest, current) {
+  const a = versionParts(latest), b = versionParts(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+async function checkAndroidUpdate() {
+  let release;
+  try {
+    const res = await fetch('https://api.github.com/repos/stivenft202/biblia-comparativa/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error('http ' + res.status);
+    release = await res.json();
+  } catch (err) {
+    toast('Sin internet: no se pudo buscar actualización. Revisa tu conexión e inténtalo de nuevo.');
+    return;
+  }
+  const latest = String(release.tag_name || '').replace(/^v/, '');
+  if (!latest || !isNewer(latest, APP_VERSION)) { toast(`Ya tienes la última versión (v${APP_VERSION}).`); return; }
+  const asset = (release.assets || []).find((a) => a.name === 'BibliaComparativa-android.apk');
+  if (!asset) { toast(`Hay una versión nueva (v${latest}) pero el APK aún no está publicado.`); return; }
+  pendingUpdate = { android: true, latestVersion: latest, currentVersion: APP_VERSION, downloadUrl: asset.browser_download_url };
+  $('updateInfo').textContent = `Hay una versión nueva: v${latest} (tienes la v${APP_VERSION}). ¿Quieres instalarla ahora? Se descargará el APK para instalarlo encima.`;
+  $('updateNotes').textContent = release.body || '';
+  $('updateDialog').hidden = false;
+}
+async function onUpdateClick() {
+  if (!window.bibliaApp) { toast('Buscando actualización…'); await checkAndroidUpdate(); return; }
   try {
     toast('Buscando actualización…');
     const info = await window.bibliaApp.checkUpdate();
-    if (!info.hasUpdate) { toast(`Ya tienes la última versión (${info.currentVersion}).`); return; }
+    if (!info.hasUpdate) { toast(`Ya tienes la última versión (v${info.currentVersion}).`); return; }
     if (!info.asset) { toast('Hay versión nueva pero sin ZIP publicado.'); return; }
     pendingUpdate = info;
     $('updateInfo').textContent = `Hay una versión nueva: v${info.latestVersion} (tienes la v${info.currentVersion}). ¿Quieres instalarla ahora?`;
     $('updateNotes').textContent = info.notes || '';
     $('updateDialog').hidden = false;
   } catch (err) { toast(err.message); }
-};
+}
+$('updateBtn').onclick = onUpdateClick;
+$('updateBtnMobile').onclick = onUpdateClick;
 $('updateLater').onclick = () => { $('updateDialog').hidden = true; pendingUpdate = null; };
 $('updateInstall').onclick = async () => {
   if (!pendingUpdate) return;
+  const info = pendingUpdate;
   $('updateDialog').hidden = true;
-  try {
-    toast(`Descargando versión ${pendingUpdate.latestVersion}…`);
-    await window.bibliaApp.installUpdate(pendingUpdate);
-  } catch (err) { toast(err.message); }
   pendingUpdate = null;
+  if (info.android) {
+    toast(`Descargando la versión ${info.latestVersion}… Al terminar, toca el APK para instalarlo.`);
+    window.location.href = info.downloadUrl;
+    return;
+  }
+  try {
+    toast(`Descargando versión ${info.latestVersion}…`);
+    await window.bibliaApp.installUpdate(info);
+  } catch (err) { toast(err.message); }
 };
 if (window.bibliaApp) {
   window.bibliaApp.getInfo().then((i) => { $('version').textContent = 'v' + i.version; });
   window.bibliaApp.onUpdateProgress((d) => toast(d.message));
 } else {
-  // Android (Capacitor): sin actualizador de escritorio; se actualiza instalando el APK nuevo.
-  $('updateBtn').hidden = true;
-  $('version').textContent = 'Android';
+  // Android (Capacitor): botón ACTUALIZACIONES visible; consulta GitHub y descarga el APK.
+  $('version').textContent = 'Android v' + APP_VERSION;
 }
 
 
