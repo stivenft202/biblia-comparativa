@@ -36,12 +36,24 @@ jobs:
       - name: Sincronizar interfaz web
         run: npx cap sync android
 
-      - name: Compilar APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Fijar versionCode y versionName
+        run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"${{ github.ref_name }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
 
-      - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk BibliaComparativa-android.apk
+      - name: Compilar APK release sin firmar
+        working-directory: android
+        run: ./gradlew assembleRelease
+
+      - name: Firmar APK con la clave fija de la app
+        run: |
+          base64 -d android-base/biblia-comparativa.keystore.b64 > /tmp/biblia-comparativa.keystore
+          BUILD_TOOLS=$(ls -d $ANDROID_SDK_ROOT/build-tools/*/ | sort -V | tail -1)
+          echo "Build tools: $BUILD_TOOLS"
+          ${BUILD_TOOLS}zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/app-aligned.apk
+          ${BUILD_TOOLS}apksigner sign --ks /tmp/biblia-comparativa.keystore --ks-pass pass:bibliacomparativa2026 --ks-key-alias bibliacomparativa --key-pass pass:bibliacomparativa2026 --out BibliaComparativa-android.apk /tmp/app-aligned.apk
+          ${BUILD_TOOLS}apksigner verify --print-certs BibliaComparativa-android.apk
 
       - name: Guardar artefacto
         uses: actions/upload-artifact@v4
