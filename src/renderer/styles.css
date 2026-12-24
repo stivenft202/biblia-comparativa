@@ -196,3 +196,30 @@ main{display:flex;min-height:calc(100vh - 65px)}
   #updateBtnMobile{flex:1.5 1 0;font-size:11.5px;letter-spacing:0}
   #currentRef{flex:0 0 auto}
 }
+
+/* v0.4.0-beta funciones únicas */
+mark.diff{background:#e0a100;color:#1a1a1a;border-radius:3px;padding:0 2px;font-weight:700}
+.context-card{background:var(--panel);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px;margin:0 0 16px;line-height:1.55}
+.context-card summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.context-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.context-grid div{background:var(--bg);border-radius:8px;padding:9px 11px}
+.context-grid b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.harmony-event{background:var(--panel);border-radius:12px;padding:14px 16px;margin:14px 0;border:1px solid rgba(128,128,128,.3)}
+.harmony-event h3{margin:0 0 10px;color:var(--accent)}
+.harmony-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.harmony-col{background:var(--bg);border-radius:9px;padding:10px 12px;line-height:1.6;font-size:14.5px}
+.harmony-col p{margin:8px 0 0}
+.harmony-ref{background:var(--accent);color:#fff;font-weight:700;border:0;width:100%;text-align:left}
+.genealogy{display:flex;flex-direction:column;align-items:center}
+.gen-node{min-width:min(320px,92vw);padding:10px 14px;font-size:16px;border-radius:999px;background:var(--panel);border:1.5px solid var(--accent)}
+.gen-node small{color:var(--muted);font-size:12px}
+.gen-final{background:var(--accent);color:#fff;font-weight:700}
+.gen-final small{color:#dbe7f5}
+.gen-arrow{color:var(--accent);font-size:15px;line-height:1.3}
+.paul-dot b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e0a100;color:#1a1a1a;font-size:12px;margin-right:3px}
+@media (max-width:760px){
+  .harmony-grid{grid-template-columns:1fr}
+  .context-grid{grid-template-columns:1fr 1fr}
+  .extra-head h1{font-size:20px}
+  .map-box{height:340px}
+}

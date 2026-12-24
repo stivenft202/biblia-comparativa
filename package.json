@@ -12,9 +12,9 @@
   "scripts": {
     "package:win": "electron-packager . BibliaComparativa --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --icon=assets/icon.ico --ignore=\"^/dist($|/)\" --ignore=\"^/screenshots($|/)\" --ignore=\"^/versiones($|/)\" --ignore=\"^/piloto($|/)\" --ignore=\"^/usfm($|/)\" --ignore=\"^/fuentes($|/)\"",
     "start": "electron .",
-    "test": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/renderer/extras.js",
+    "test": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/renderer/extras.js && node --check src/renderer/funciones.js",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android"
   },
-  "version": "0.3.1"
+  "version": "0.4.0-beta"
 }

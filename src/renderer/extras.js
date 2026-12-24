@@ -31,6 +31,11 @@ const MENU=[
  ['❓','Quiz bíblico',showQuiz],
  ['⏳','Línea de tiempo',showTimeline],
  ['⏰','Recordatorio diario',showReminder],
+ ['🕊️','Armonía de los Evangelios',showHarmony],
+ ['🌳','Genealogías',showGenealogy],
+ ['🧭','Viajes de Pablo',showPaulTrips],
+ ['🗓️','Lectura cronológica',showChrono],
+ ['💾','Exportar estudio y respaldo',showExport],
  ['⟳','ACTUALIZACIONES',onUpdateClick],
 ];
 function renderHome(){
@@ -240,9 +245,12 @@ const DEVOCIONALS=[
  ['REV',21,4,'Dios enjugará toda lágrima: la historia termina en esperanza.'],
 ];
 function showDevotional(){
-  const day=Math.floor(Date.now()/86400000);
-  const[b,c,v,txt]=DEVOCIONALS[day%DEVOCIONALS.length];
+  const now=new Date();
+  const dayOfYear=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
+  const list=(window.DEVOCIONALES&&window.DEVOCIONALES.length)?window.DEVOCIONALES:DEVOCIONALS.map(([b,c,v,t])=>[b,c,v,'Devocional',t]);
+  const[b,c,v,titulo,txt]=list[(dayOfYear-1)%list.length];
   extraScreen('🙏 Devocional diario',`<div class="daily-card">
+   <h2 style="margin:0 0 8px">${escapeHtml(titulo)}</h2>
    <p style="font-size:19px;line-height:1.7"><i>"${escapeHtml(verseText('rv1909',b,c,v)||'')}"</i><br><b>— ${refName(b,c,v)}</b></p>
    <p style="font-size:17px;line-height:1.7">${txt}</p>
    <button class="update" id="devGo">Leer el pasaje</button>
@@ -276,7 +284,8 @@ const QUIZ=[
 ];
 let quizIdx=0,quizScore=0,quizOrder=[];
 function showQuiz(){
-  quizOrder=QUIZ.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,10);
+  const pool=(window.QUIZ100&&window.QUIZ100.length)?window.QUIZ100:QUIZ;
+  quizOrder=pool.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,10);
   quizIdx=0;quizScore=0;renderQuiz();
 }
 function renderQuiz(){
@@ -286,7 +295,8 @@ function renderQuiz(){
      <button class="update" id="quizAgain">Jugar otra vez</button></div>`);
     $('quizAgain').onclick=showQuiz; return;
   }
-  const[q,opts,ok,b,c,v]=QUIZ[quizOrder[quizIdx]];
+  const pool=(window.QUIZ100&&window.QUIZ100.length)?window.QUIZ100:QUIZ;
+  const[q,opts,ok,b,c,v]=pool[quizOrder[quizIdx]];
   extraScreen('❓ Quiz bíblico',`<p class="muted">Pregunta ${quizIdx+1} de ${quizOrder.length} · Puntaje ${quizScore}</p>
    <h2 style="line-height:1.5">${q}</h2>
    ${opts.map((o,i)=>`<button class="home-btn" data-opt="${i}"><span>${o}</span></button>`).join('')}
