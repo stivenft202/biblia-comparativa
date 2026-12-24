@@ -14,6 +14,8 @@ let fontSize = store.get('font', 18);
 let favorites = store.get('favs', []);
 let notes = store.get('notes', {});
 let highlights = store.get('hl', {});
+let testament = BOOKS.findIndex((b)=>b.c===book) >= 39 ? 'NT' : 'OT';
+let tabManual = false;
 
 const $ = (id) => document.getElementById(id);
 const bookInfo = (c) => BOOKS.find((b) => b.c === c);
@@ -78,11 +80,17 @@ function renderVersionBar() {
 }
 
 function renderBooks() {
-  const btn = (b) => `<button class="book ${b.c === book ? 'active' : ''}" data-book="${b.c}">${b.es}</button>`;
-  $('booksOT').innerHTML = BOOKS.slice(0, 39).map(btn).join('');
-  $('booksNT').innerHTML = BOOKS.slice(39).map(btn).join('');
+  if (!tabManual) testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT';
+  $('tabOT').classList.toggle('active', testament === 'OT');
+  $('tabNT').classList.toggle('active', testament === 'NT');
+  const q = normalize(($('bookSearch').value || '').trim());
+  const list = BOOKS.slice(testament === 'OT' ? 0 : 39, testament === 'OT' ? 39 : 66)
+    .filter((b) => !q || normalize(b.es).includes(q) || normalize(b.en).includes(q));
+  $('bookGrid').innerHTML = list.length ? list.map((b) =>
+    `<button class="bookgrid ${b.c === book ? 'active' : ''}" data-book="${b.c}" title="${b.es}">${b.es}</button>`).join('')
+    : '<div style="grid-column:1/-1;color:var(--muted);font-size:13px">Sin libros con ese nombre.</div>';
   document.querySelectorAll('[data-book]').forEach((el) => el.onclick = () => {
-    book = el.dataset.book; chapter = 1; savePos(); renderAll();
+    book = el.dataset.book; chapter = 1; tabManual = false; savePos(); renderAll();
   });
   $('chapters').innerHTML = Array.from({ length: chaptersOf(book) }, (_, i) => i + 1).map((c) =>
     `<button class="ch ${c === chapter ? 'active' : ''}" data-ch="${c}">${c}</button>`).join('');
@@ -94,7 +102,9 @@ function renderBooks() {
         return `<button class="fav" data-fav="${f}">⭐ ${refName(b, c, v)}</button>`; }).join('')
     : '<div style="color:var(--muted);font-size:13px">Toca un versículo para marcarlo.</div>';
   document.querySelectorAll('[data-fav]').forEach((el) => el.onclick = () => {
-    const [b, c] = parseKey(el.dataset.fav); book = b; chapter = c; savePos(); renderAll();
+    const [b, c] = parseKey(el.dataset.fav); book = b; chapter = c;
+    testament = BOOKS.findIndex((x) => x.c === book) >= 39 ? 'NT' : 'OT';
+    savePos(); renderAll();
   });
   renderPlan();
 }
@@ -135,18 +145,57 @@ function renderVerses() {
     let html = `<div class="verse ${highlights[k] || ''}" data-v="${v}" style="font-size:${fontSize}px"${rtl}><span class="num">${v}</span>${escapeHtml(text)}${star}</div>`;
     for (const ver of compare) {
       const t = verseText(ver, book, chapter, v);
-      if (t) {
-        const tr = (ver === 'grc' || ver === 'hbo')
-          ? `<div class="translit">${escapeHtml(translit(t, ver))}</div>` : '';
-        const dir = ver === 'hbo' ? ' dir="rtl" style="text-align:right"' : '';
-        html += `<div class="compare-row"${dir}><b>${VERSIONS[ver].nombre}:</b> ${escapeHtml(t)}${tr}</div>`;
+      if (!t) continue;
+      const inter = (ver === 'grc' || ver === 'hbo') ? interWords(ver, book, chapter, v) : null;
+      if (inter) {
+        html += `<div class="inter ${ver === 'hbo' ? 'rtl' : ''}"><div class="inter-name">${VERSIONS[ver].nombre} · palabra por palabra (toca una palabra)</div><div class="inter-words">` +
+          inter.map(([w, g, st]) =>
+            `<span class="iw" data-word="${escapeHtml(w)}" data-gloss="${escapeHtml(g)}" data-strong="${st || ''}" data-ver="${ver}"><span class="orig">${escapeHtml(w)}</span><span class="gloss">${escapeHtml(g)}</span></span>`).join('') +
+          '</div></div>';
+      } else {
+        html += `<div class="compare-row"><b>${VERSIONS[ver].nombre}:</b> ${escapeHtml(t)}</div>`;
       }
     }
     return html + note;
   }).join('');
   document.querySelectorAll('.verse').forEach((el) => el.onclick = (e) => openMenu(e, Number(el.dataset.v)));
+  document.querySelectorAll('.iw').forEach((el) => el.onclick = (e) => { e.stopPropagation(); openWord(e, el.dataset); });
   window.scrollTo(0, 0);
 }
+
+
+function interWords(ver, b, c, v) {
+  const data = (window.BIBLIA.inter || {})[ver];
+  const bk = data && data[b];
+  const raw = bk && bk[c - 1] && bk[c - 1][v - 1];
+  if (!raw) return null;
+  return raw.split(' ').filter(Boolean).map((tok) => {
+    const [w, g, st] = tok.split('|');
+    return [w, (g || '').replace(/_/g, ' '), st || ''];
+  });
+}
+function openWord(e, d) {
+  const lex = (window.BIBLIA.lex || {})[d.strong] || {};
+  const tr = lex.t || translit(d.word, d.ver);
+  const gloss = d.gloss || lex.g || '';
+  const sims = (lex.sim || []).map((code) => {
+    const l = (window.BIBLIA.lex || {})[code];
+    return l ? `<div><b>${escapeHtml(l.o || '')}</b> <i>${escapeHtml(l.t || '')}</i> — ${escapeHtml(l.g || '')}</div>` : '';
+  }).join('');
+  const pop = $('wordPop');
+  pop.innerHTML = `<div class="wp-orig" ${d.ver === 'hbo' ? 'dir="rtl" style="text-align:right"' : ''}>${escapeHtml(d.word)}</div>
+    <div class="wp-line"><i>${escapeHtml(tr)}</i> &nbsp;→&nbsp; <b>${escapeHtml(gloss)}</b></div>
+    ${d.strong ? `<div class="wp-line" style="color:var(--muted);font-size:13px">Strong ${escapeHtml(d.strong)}</div>` : ''}
+    ${sims ? `<div class="wp-sim"><b>Palabras similares:</b>${sims}</div>` : ''}
+    <button id="wpClose">Cerrar</button>`;
+  pop.hidden = false;
+  pop.style.left = Math.min(e.clientX, innerWidth - 350) + 'px';
+  pop.style.top = Math.min(e.clientY + 14, innerHeight - 340) + 'px';
+  $('wpClose').onclick = () => { pop.hidden = true; };
+}
+document.addEventListener('click', (e) => {
+  if (!$('wordPop').hidden && !$('wordPop').contains(e.target) && !e.target.closest('.iw')) $('wordPop').hidden = true;
+});
 
 function openMenu(e, v) {
   const k = key(book, chapter, v);
@@ -255,6 +304,9 @@ function dailyVerse() {
 
 function renderAll() { renderVersionBar(); renderBooks(); renderVerses(); }
 
+$('tabOT').onclick = () => { testament = 'OT'; tabManual = true; renderBooks(); };
+$('tabNT').onclick = () => { testament = 'NT'; tabManual = true; renderBooks(); };
+$('bookSearch').addEventListener('input', renderBooks);
 $('searchBtn').onclick = doSearch;
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
 $('fontUp').onclick = () => { fontSize = Math.min(30, fontSize + 1); store.set('font', fontSize); renderVerses(); };
@@ -270,7 +322,7 @@ $('prevCh').onclick = () => {
     const i = BOOKS.findIndex((b) => b.c === book);
     if (i > 0) { book = BOOKS[i - 1].c; chapter = chaptersOf(book); }
   }
-  savePos(); renderAll();
+  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll();
 };
 $('nextCh').onclick = () => {
   if (chapter < chaptersOf(book)) { chapter++; }
@@ -278,7 +330,7 @@ $('nextCh').onclick = () => {
     const i = BOOKS.findIndex((b) => b.c === book);
     if (i < BOOKS.length - 1) { book = BOOKS[i + 1].c; chapter = 1; }
   }
-  savePos(); renderAll();
+  testament = BOOKS.findIndex((b) => b.c === book) >= 39 ? 'NT' : 'OT'; savePos(); renderAll();
 };
 
 // Actualizaciones: primero pregunta Instalar / Ahora no

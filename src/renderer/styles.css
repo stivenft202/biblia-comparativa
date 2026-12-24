@@ -50,3 +50,26 @@ main{display:flex;min-height:calc(100vh - 65px)}
 #updateNotes{color:var(--muted);white-space:pre-wrap;max-height:160px;overflow-y:auto}
 .dialog-buttons{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
 .dialog-buttons button{padding:11px 22px;font-size:15px}
+
+/* v0.2.1 navegación compacta + interlineal */
+#sidebar{width:290px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tab{flex:1;padding:9px 4px;font-weight:700;font-size:13px}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+#bookSearch{width:100%;margin-bottom:8px}
+#bookGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-height:46vh;overflow-y:auto;padding-right:2px}
+.bookgrid{padding:8px 3px;font-size:12.5px;text-align:center;line-height:1.25}
+.bookgrid.active{background:var(--accent);color:#fff;font-weight:700}
+.inter{margin:2px 0 10px 26px;padding:9px 11px;border-left:3px solid var(--accent);background:rgba(29,78,137,.07);border-radius:0 8px 8px 0}
+.inter .inter-name{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px}
+.inter-words{display:flex;flex-wrap:wrap;gap:6px 10px}
+.inter.rtl .inter-words{direction:rtl}
+.iw{display:inline-flex;flex-direction:column;align-items:center;min-width:34px;padding:3px 5px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.iw:hover{border-color:var(--accent);background:var(--panel)}
+.iw .orig{font-size:1.18em;line-height:1.35}
+.iw .gloss{font-size:.74em;color:var(--muted);line-height:1.25;text-align:center;max-width:110px}
+#wordPop{position:fixed;z-index:70;background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:14px 16px;box-shadow:0 12px 36px rgba(0,0,0,.5);width:330px;max-width:92vw}
+#wordPop .wp-orig{font-size:30px;line-height:1.3}
+#wordPop .wp-line{margin:5px 0;font-size:15px}
+#wordPop .wp-sim{margin-top:9px;font-size:13.5px;color:var(--muted);line-height:1.65}
+#wordPop button{margin-top:10px}

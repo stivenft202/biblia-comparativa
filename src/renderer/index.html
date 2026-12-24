@@ -28,10 +28,12 @@
 </div>
 <main>
   <aside id="sidebar">
-    <div class="side-title">Antiguo Testamento</div>
-    <div id="booksOT"></div>
-    <div class="side-title">Nuevo Testamento</div>
-    <div id="booksNT"></div>
+    <div class="tabs">
+      <button id="tabOT" class="tab">Antiguo Testamento</button>
+      <button id="tabNT" class="tab">Nuevo Testamento</button>
+    </div>
+    <input id="bookSearch" type="text" placeholder="🔎 Buscar libro…">
+    <div id="bookGrid"></div>
     <div class="side-title">Capítulo</div>
     <div id="chapters"></div>
     <div class="side-title">⭐ Favoritos</div>
@@ -57,10 +59,11 @@
     <p id="updateNotes"></p>
     <div class="dialog-buttons">
       <button id="updateInstall" class="update">Instalar</button>
-      <button id="updateLater">Ahora no</button>
+      <button id="updateLater">Cancelar</button>
     </div>
   </div>
 </div>
+<div id="wordPop" hidden></div>
 <div id="toast" hidden></div>
 <script src="datos.js"></script>
 <script src="datos-rv1909.js"></script>
@@ -69,6 +72,10 @@
 <script src="datos-grc.js"></script>
 <script src="datos-hbo.js"></script>
 <script src="datos-hbo2.js"></script>
+<script src="datos-lex.js"></script>
+<script src="datos-inter-hbo.js"></script>
+<script src="datos-inter-hbo2.js"></script>
+<script src="datos-inter-grc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
