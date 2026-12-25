@@ -1,4 +1,4 @@
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;

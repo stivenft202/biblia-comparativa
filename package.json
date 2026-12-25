@@ -16,5 +16,8 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android"
   },
-  "version": "0.4.0"
+  "version": "0.4.1",
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.0"
+  }
 }

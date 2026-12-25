@@ -153,34 +153,98 @@ function showMaps(){
   document.querySelectorAll('[data-place2]').forEach(el=>el.onclick=()=>pick(Number(el.dataset.place2)));
 }
 
-// Audio: lectura del capítulo completo con voz del sistema, versículo por versículo resaltado
-let audioOn=false;
+// Audio: lectura del capítulo. En Android (WebView) NO existe speechSynthesis,
+// por eso se usa el plugin nativo TextToSpeech de Capacitor; en web/Windows, speechSynthesis.
+let audioOn=false, audioPaused=false, audioIdx=0, audioRate=1, audioVerses=[];
+function nativeTTS(){return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech)||null;}
 function showAudio(){
   extraScreen('🔊 Audio',`<p>Escucha <b>${bookInfo(book).es} ${chapter}</b> completo con la voz del sistema, versículo por versículo y resaltado en pantalla.</p>
    <label>Velocidad <select id="audioRate"><option value="0.85">Lenta</option><option value="1" selected>Normal</option><option value="1.2">Rápida</option></select></label>
    <div class="dialog-buttons" style="justify-content:flex-start">
      <button class="update" id="audioPlay">▶️ Escuchar capítulo</button>
      <button id="audioStop">⏹ Detener</button></div>
-   <p class="muted" style="font-size:13px">No existe una Biblia en audio en español completa, gratuita y legal para meter dentro de la app sin internet; por eso se usa la voz del sistema mejorada.</p>`);
+   <p class="muted" style="font-size:13px">Usa la voz de tu celular o computador. Al reproducir verás controles de pausa y detener sobre la lectura.</p>`);
   $('audioPlay').onclick=()=>{const rate=Number($('audioRate').value);showView('lectura');renderAll();speakChapter(rate);};
   $('audioStop').onclick=stopAudio;
 }
-function stopAudio(){audioOn=false;speechSynthesis.cancel();}
-function speakChapter(rate){
-  stopAudio(); audioOn=true;
-  const bk=VERSIONS[mainVer].libros[book]; if(!bk||!bk[chapter-1]){toast('Este capítulo no está en la versión elegida.');return;}
-  const verses=bk[chapter-1]; let i=0;
+function audioBar(show){
+  let bar=document.getElementById('audioBar');
+  if(!show){if(bar)bar.remove();return;}
+  if(!bar){bar=document.createElement('div');bar.id='audioBar';bar.className='audio-bar';document.body.appendChild(bar);}
+  bar.innerHTML=`<span>🔊 ${bookInfo(book).es} ${chapter} · v.${audioIdx+1}</span>
+    <button id="audioPauseBtn">${audioPaused?'▶️ Seguir':'⏸ Pausar'}</button>
+    <button id="audioStopBtn">⏹ Detener</button>`;
+  document.getElementById('audioPauseBtn').onclick=togglePauseAudio;
+  document.getElementById('audioStopBtn').onclick=stopAudio;
+}
+function highlightVerse(i){
+  document.querySelectorAll('.verse.audio-now').forEach(e=>e.classList.remove('audio-now'));
+  const el=document.querySelector(`.verse[data-v="${i+1}"]`);
+  if(el){el.classList.add('audio-now');el.scrollIntoView({block:'center'});}
+}
+function stopAudio(){
+  audioOn=false;audioPaused=false;
+  const tts=nativeTTS(); if(tts&&tts.stop)tts.stop().catch(()=>{});
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  document.querySelectorAll('.verse.audio-now').forEach(e=>e.classList.remove('audio-now'));
+  audioBar(false);
+}
+function togglePauseAudio(){
+  if(!audioOn)return;
+  const tts=nativeTTS();
+  if(audioPaused){audioPaused=false;audioBar(true);
+    if(tts)speakNativeFrom(audioIdx); else speechSynthesis.resume();
+  }else{audioPaused=true;audioBar(true);
+    if(tts){tts.stop().catch(()=>{});} else speechSynthesis.pause();
+  }
+}
+async function speakNativeFrom(i){
+  const tts=nativeTTS(); audioIdx=i;
+  while(audioOn&&!audioPaused&&audioIdx<audioVerses.length){
+    highlightVerse(audioIdx);audioBar(true);
+    try{
+      await tts.speak({text:audioVerses[audioIdx],lang:mainVer==='kjv'?'en-US':'es-ES',rate:audioRate,pitch:1,volume:1});
+    }catch(e){
+      if(audioOn&&!audioPaused){toast('No se pudo reproducir la voz. Revisa que tu celular tenga voz en español instalada (Ajustes > Voz).');stopAudio();}
+      return;
+    }
+    if(audioPaused)return; // pausa: se retoma desde el mismo versículo
+    audioIdx++;
+  }
+  if(audioOn&&!audioPaused){toast('Capítulo terminado.');stopAudio();}
+}
+function speakWebFrom(i){
+  audioIdx=i;
   const next=()=>{
-    if(!audioOn||i>=verses.length){audioOn=false;return;}
-    const el=document.querySelector(`.verse[data-v="${i+1}"]`);
-    if(el){el.scrollIntoView({block:'center'});el.style.outline='3px solid var(--accent)';
-      setTimeout(()=>el.style.outline='',2600);}
-    const u=new SpeechSynthesisUtterance(verses[i]);
-    u.lang=mainVer==='kjv'?'en-US':'es-ES'; u.rate=rate||1;
-    u.onend=()=>{i++;next();}; u.onerror=()=>{audioOn=false;};
+    if(!audioOn||audioIdx>=audioVerses.length){if(audioOn)toast('Capítulo terminado.');stopAudio();return;}
+    highlightVerse(audioIdx);audioBar(true);
+    const u=new SpeechSynthesisUtterance(audioVerses[audioIdx]);
+    u.lang=mainVer==='kjv'?'en-US':'es-ES';u.rate=audioRate;
+    const voices=speechSynthesis.getVoices();
+    const v=voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith(u.lang.slice(0,2)));
+    if(v)u.voice=v;
+    u.onend=()=>{if(audioOn&&!audioPaused){audioIdx++;next();}};
+    u.onerror=e=>{if(audioOn&&e.error!=='interrupted'&&e.error!=='canceled'){toast('La voz se interrumpió: '+e.error);stopAudio();}};
     speechSynthesis.speak(u);
   };
-  toast(`Escuchando ${bookInfo(book).es} ${chapter}…`); next();
+  next();
+}
+function speakChapter(rate){
+  stopAudio();
+  const bk=VERSIONS[mainVer].libros[book];
+  if(!bk||!bk[chapter-1]){toast('Este capítulo no está en la versión elegida.');return;}
+  audioVerses=bk[chapter-1];audioRate=rate||1;audioOn=true;audioPaused=false;audioIdx=0;
+  const tts=nativeTTS();
+  if(tts){toast(`Escuchando ${bookInfo(book).es} ${chapter}…`);speakNativeFrom(0);return;}
+  if(!window.speechSynthesis){toast('Este dispositivo no tiene voz de lectura disponible.');audioOn=false;return;}
+  const start=()=>{
+    const voices=speechSynthesis.getVoices();
+    if(!voices.length){toast('No hay voces instaladas en este dispositivo para leer en voz alta.');audioOn=false;return;}
+    toast(`Escuchando ${bookInfo(book).es} ${chapter}…`);speakWebFrom(0);
+  };
+  if(speechSynthesis.getVoices().length)start();
+  else{speechSynthesis.onvoiceschanged=()=>{speechSynthesis.onvoiceschanged=null;start();};
+       setTimeout(()=>{if(audioOn&&!speechSynthesis.speaking)start();},800);}
 }
 
 // Compartir versículo como imagen (canvas, sin descargar nada)

@@ -223,3 +223,15 @@ mark.diff{background:#e0a100;color:#1a1a1a;border-radius:3px;padding:0 2px;font-
   .extra-head h1{font-size:20px}
   .map-box{height:340px}
 }
+
+.harmony-index{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.harmony-sec{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:8px 13px;font-weight:600;cursor:pointer}
+.harmony-sec.sel{background:var(--accent);color:#fff}
+.harmony-title{color:var(--accent);margin:14px 0 4px}
+.harmony-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 30px}
+.harmony-nav button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
+.harmony-nav button:disabled{opacity:.35}
+.audio-bar{position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:60;background:#1D4E89;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-weight:600}
+.audio-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audio-bar button{background:#fff;color:#1D4E89;border:0;border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.verse.audio-now{outline:3px solid var(--accent);border-radius:8px}

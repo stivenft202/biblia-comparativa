@@ -121,13 +121,35 @@ function rangeText(b,c,v1,v2){
   for(let v=v1;v<=v2;v++){const t=verseText(ver,b,c,v);if(t)out.push(`<sup>${v}</sup> ${escapeHtml(t)}`);}
   return out.join(' ');
 }
-function showHarmony(){
-  extraScreen('🕊️ Armonía de los Evangelios',`<p class="muted">El mismo hecho contado por Mateo, Marcos, Lucas y Juan, lado a lado. Toca una referencia para leerla en contexto.</p>`+
-   HARMONY.map(([ev,refs],i)=>`<div class="harmony-event"><h3>${ev}</h3><div class="harmony-grid">`+
+const HARMONY_SECTIONS=[
+ ['🌟 Nacimiento e infancia',0,2],
+ ['🕊️ Inicio del ministerio',2,6],
+ ['📖 Enseñanzas y milagros',6,17],
+ ['✝️ Semana Santa',17,23],
+ ['🌅 Resurrección y ascensión',23,27],
+];
+let harmonySection=0;
+function showHarmony(sec){
+  if(typeof sec==='number')harmonySection=Math.max(0,Math.min(HARMONY_SECTIONS.length-1,sec));
+  const [name,from,to]=HARMONY_SECTIONS[harmonySection];
+  const idx=HARMONY_SECTIONS.map(([n],i)=>`<button class="harmony-sec ${i===harmonySection?'sel':''}" data-sec="${i}">${n}</button>`).join('');
+  const events=HARMONY.slice(from,to).map(([ev,refs])=>`<div class="harmony-event"><h3>${ev}</h3><div class="harmony-grid">`+
      refs.map(([b,c,v1,v2])=>`<div class="harmony-col"><button class="harmony-ref" data-go="${b}|${c}|${v1}">${bookInfo(b).es} ${c}:${v1}-${v2} ›</button><p>${rangeText(b,c,v1,v2)}</p></div>`).join('')+
-     `</div></div>`).join(''));
+     `</div></div>`).join('');
+  const nav=`<div class="harmony-nav">
+    <button id="harmPrev" ${harmonySection===0?'disabled':''}>← Sección anterior</button>
+    <span>${harmonySection+1} de ${HARMONY_SECTIONS.length}</span>
+    <button id="harmNext" ${harmonySection===HARMONY_SECTIONS.length-1?'disabled':''}>Sección siguiente →</button></div>`;
+  extraScreen('🕊️ Armonía de los Evangelios',
+   `<p class="muted">El mismo hecho contado por Mateo, Marcos, Lucas y Juan, lado a lado. Elige una sección:</p>
+    <div class="harmony-index">${idx}</div>
+    <h3 class="harmony-title">${name}</h3>${events}${nav}`);
+  document.querySelectorAll('#extraView [data-sec]').forEach(el=>el.onclick=()=>{showHarmony(Number(el.dataset.sec));window.scrollTo(0,0);});
   document.querySelectorAll('#extraView [data-go]').forEach(el=>el.onclick=()=>{
     const[b,c,v]=el.dataset.go.split('|');goRef(b,Number(c),Number(v));});
+  const pv=document.getElementById('harmPrev'),nx=document.getElementById('harmNext');
+  if(pv)pv.onclick=()=>{showHarmony(harmonySection-1);window.scrollTo(0,0);};
+  if(nx)nx.onclick=()=>{showHarmony(harmonySection+1);window.scrollTo(0,0);};
 }
 
 // ---------- Genealogías visuales ----------
