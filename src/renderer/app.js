@@ -1,4 +1,4 @@
-const APP_VERSION = '0.4.1';
+const APP_VERSION = '0.4.2';
 const DATA = window.BIBLIA;
 const BOOKS = DATA.libros;
 const VERSIONS = DATA.versiones;
@@ -116,13 +116,22 @@ function parseKey(k) {
   return [m[1], Number(m[2]), Number(m[3])];
 }
 
-function renderPlan() {
-  // Plan Biblia en un año: capítulos repartidos en 365 días
+function planDayChapters(day) {
+  // 1189 capítulos repartidos parejo en 365 días (3 o 4 por día, sin días vacíos)
   const all = [];
   for (const b of BOOKS) for (let c = 1; c <= chaptersOf(b.c); c++) all.push([b.c, c]);
-  const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-  const per = Math.ceil(all.length / 365);
-  const today = all.slice((day - 1) * per, day * per);
+  const d = Math.min(365, Math.max(1, day));
+  const start = Math.floor((d - 1) * all.length / 365);
+  const end = Math.floor(d * all.length / 365);
+  return all.slice(start, end);
+}
+function planToday() {
+  const now = new Date();
+  return Math.min(365, Math.max(1, Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000)));
+}
+function renderPlan() {
+  const day = planToday();
+  const today = planDayChapters(day);
   $('plan').innerHTML = `<div style="font-size:13px;color:var(--muted)">Día ${day} de 365</div>` +
     today.map(([b, c]) => `<button class="fav" data-plan="${b}|${c}">📖 ${bookInfo(b).es} ${c}</button>`).join('');
   document.querySelectorAll('[data-plan]').forEach((el) => el.onclick = () => {
@@ -328,10 +337,20 @@ $('searchBtn').onclick = doSearch;
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
 $('fontUp').onclick = () => { fontSize = Math.min(30, fontSize + 1); store.set('font', fontSize); renderVerses(); };
 $('fontDown').onclick = () => { fontSize = Math.max(13, fontSize - 1); store.set('font', fontSize); renderVerses(); };
-$('themeBtn').onclick = () => {
+function toggleTheme() {
   document.body.classList.toggle('light');
   store.set('theme', document.body.classList.contains('light') ? 'light' : 'dark');
-};
+  syncThemeButtons();
+}
+function syncThemeButtons() {
+  const light = document.body.classList.contains('light');
+  const label = light ? '🌙 Modo oscuro' : '☀️ Modo claro';
+  const hb = document.getElementById('homeThemeBtn');
+  if (hb) hb.textContent = label;
+  $('themeBtn').textContent = light ? '🌙' : '☀️';
+  $('themeBtn').title = light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+}
+$('themeBtn').onclick = toggleTheme;
 if (store.get('theme', 'dark') === 'light') document.body.classList.add('light');
 $('prevCh').onclick = () => {
   if (chapter > 1) { chapter--; }

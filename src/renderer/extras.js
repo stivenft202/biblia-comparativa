@@ -40,6 +40,7 @@ const MENU=[
 ];
 function renderHome(){
   $('homeView').innerHTML=`
+   <div class="home-topbar"><button id="homeThemeBtn" class="theme-toggle" title="Cambiar entre modo oscuro y claro"></button></div>
    <div class="home-hero"><div class="home-logo">📖</div><h1>Biblia Comparativa</h1>
    <p>Español · Inglés · Griego · Hebreo — todo sin internet</p></div>
    <div id="homeDaily"></div>
@@ -47,6 +48,8 @@ function renderHome(){
      `<button class="home-btn ${idx===0?'primary':''}" data-menu="${idx}"><span class="home-ico">${i}</span><span>${t}${idx===0?` <small>(${bookInfo(book).es} ${chapter})</small>`:''}</span><span class="home-arrow">›</span></button>`).join('')}
    </nav>`;
   document.querySelectorAll('[data-menu]').forEach(el=>el.onclick=()=>MENU[Number(el.dataset.menu)][2]());
+  $('homeThemeBtn').onclick=toggleTheme;
+  syncThemeButtons();
   dailyVerse();
 }
 $('homeBtn').onclick=()=>{renderHome();showView('home');};
@@ -88,14 +91,34 @@ function showCross(b,c,v){
     const[bb,cc,vv]=el.dataset.go.split('|');goRef(bb,Number(cc),Number(vv));});
 }
 
-function showPlan(){
-  const all=[]; for(const b of BOOKS)for(let c=1;c<=chaptersOf(b.c);c++)all.push([b.c,c]);
-  const day=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
-  const per=Math.ceil(all.length/365); const today=all.slice((day-1)*per,day*per);
-  extraScreen('📅 Plan Biblia en un año',`<p>Día <b>${day}</b> de 365 · Lectura de hoy:</p>`+
-    today.map(([b,c])=>`<button class="home-btn" data-go="${b}|${c}"><span class="home-ico">📖</span><span>${bookInfo(b).es} ${c}</span><span class="home-arrow">›</span></button>`).join(''));
+function showPlan(dayArg){
+  const todayNum=planToday();
+  const day=Math.min(365,Math.max(1,dayArg||todayNum));
+  const chapters=planDayChapters(day);
+  const done=store.get('planDone',{});
+  const doneCount=Object.keys(done).filter(k=>done[k]).length;
+  extraScreen('📅 Plan Biblia en un año',`
+   <p style="font-size:18px">Día <b>${day}</b> de 365${day===todayNum?' · <b>Lectura de hoy</b>':''}</p>
+   <p class="muted">Toda la Biblia en un año: ${chapters.length} capítulos ${day===todayNum?'para hoy':'ese día'}. Toca uno para leerlo. Llevas <b>${doneCount}</b> de 365 días marcados como leídos.</p>
+   <div style="display:flex;flex-direction:column;gap:10px">
+   ${chapters.map(([b,c])=>`<button class="home-btn" data-go="${b}|${c}"><span class="home-ico">📖</span><span>${bookInfo(b).es} ${c}</span><span class="home-arrow">›</span></button>`).join('')}
+   </div>
+   <label class="plan-done"><input type="checkbox" id="planDoneChk" ${done[day]?'checked':''}> Marcar el día ${day} como leído</label>
+   <div class="plan-nav">
+     <button id="planPrev" ${day<=1?'disabled':''}>← Día anterior</button>
+     ${day!==todayNum?'<button id="planTodayBtn">Ir a hoy</button>':''}
+     <button id="planNext" ${day>=365?'disabled':''}>Día siguiente →</button>
+   </div>`);
   document.querySelectorAll('#extraView [data-go]').forEach(el=>el.onclick=()=>{
     const[b,c]=el.dataset.go.split('|');goRef(b,Number(c));});
+  $('planDoneChk').onchange=e=>{
+    const d=store.get('planDone',{}); d[day]=e.target.checked; store.set('planDone',d);
+    toast(e.target.checked?`Día ${day} marcado como leído. ¡Bien!`:`Día ${day} desmarcado.`);
+    showPlan(day);
+  };
+  if($('planPrev'))$('planPrev').onclick=()=>showPlan(day-1);
+  if($('planNext'))$('planNext').onclick=()=>showPlan(day+1);
+  if($('planTodayBtn'))$('planTodayBtn').onclick=()=>showPlan(todayNum);
 }
 function showFavorites(){
   extraScreen('⭐ Favoritos', favorites.length? favorites.map(f=>{const[b,c,v]=parseKey(f);
@@ -132,7 +155,7 @@ const PLACES=[
 ];
 function showMaps(){
   extraScreen('🗺️ Mapas bíblicos',`
-   <p class="muted">Mapa esquemático de las tierras bíblicas. Toca un lugar para ver su versículo.</p>
+   <p class="muted">Mapa esquemático de las tierras bíblicas. Toca un lugar para ver su versículo. Pellizca con dos dedos para acercar y arrastra para moverte.</p>
    <div class="map-box"><svg viewBox="0 0 100 100" preserveAspectRatio="none">
      <path d="M0,0 H38 Q34,30 40,48 Q44,70 34,100 H0 Z" fill="rgba(29,78,137,.35)"/>
      <path d="M52,26 Q58,40 56,58 Q58,72 54,84" stroke="rgba(29,78,137,.8)" fill="none" stroke-width="1.6"/>
@@ -151,6 +174,7 @@ function showMaps(){
     $('placeInfo').scrollIntoView({behavior:'smooth',block:'center'});};
   document.querySelectorAll('[data-place]').forEach(el=>el.onclick=()=>pick(Number(el.dataset.place)));
   document.querySelectorAll('[data-place2]').forEach(el=>el.onclick=()=>pick(Number(el.dataset.place2)));
+  makeZoomable(document.querySelector('#extraView .map-box'));
 }
 
 // Audio: lectura del capítulo. En Android (WebView) NO existe speechSynthesis,
@@ -308,19 +332,31 @@ const DEVOCIONALS=[
  ['LUK',15,7,'Hay gozo en el cielo por un pecador que se arrepiente.'],
  ['REV',21,4,'Dios enjugará toda lágrima: la historia termina en esperanza.'],
 ];
-function showDevotional(){
+function showDevotional(dayArg){
   const now=new Date();
-  const dayOfYear=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
+  const todayNum=Math.min(365,Math.max(1,Math.floor((now-new Date(now.getFullYear(),0,0))/86400000)));
+  const day=Math.min(365,Math.max(1,dayArg||todayNum));
   const list=(window.DEVOCIONALES&&window.DEVOCIONALES.length)?window.DEVOCIONALES:DEVOCIONALS.map(([b,c,v,t])=>[b,c,v,'Devocional',t]);
-  const[b,c,v,titulo,txt]=list[(dayOfYear-1)%list.length];
+  const[b,c,v,titulo,txt]=list[(day-1)%list.length];
+  const fecha=new Date(now.getFullYear(),0,day).toLocaleDateString('es',{day:'numeric',month:'long'});
   extraScreen('🙏 Devocional diario',`<div class="daily-card">
+   <p class="muted" style="margin:0 0 6px">Día ${day} de 365 · ${fecha}${day===todayNum?' · hoy':''}</p>
    <h2 style="margin:0 0 8px">${escapeHtml(titulo)}</h2>
    <p style="font-size:19px;line-height:1.7"><i>"${escapeHtml(verseText('rv1909',b,c,v)||'')}"</i><br><b>— ${refName(b,c,v)}</b></p>
-   <p style="font-size:17px;line-height:1.7">${txt}</p>
+   <p style="font-size:17px;line-height:1.75">${escapeHtml(txt)}</p>
+   <p class="muted" style="font-size:13px">— Charles Spurgeon, <i>La chequera del banco de la fe</i> (1888), traducción propia de la app desde el original en dominio público (CCEL). Versículo: Reina-Valera 1909.</p>
    <button class="update" id="devGo">Leer el pasaje</button>
-   <button id="devImg">🖼️ Compartir como imagen</button></div>`);
+   <button id="devImg">🖼️ Compartir como imagen</button></div>
+   <div class="plan-nav">
+     <button id="devPrev" ${day<=1?'disabled':''}>← Día anterior</button>
+     ${day!==todayNum?'<button id="devToday">Ir a hoy</button>':''}
+     <button id="devNext" ${day>=365?'disabled':''}>Día siguiente →</button>
+   </div>`);
   $('devGo').onclick=()=>goRef(b,c,v);
   $('devImg').onclick=()=>shareVerseImage(b,c,v);
+  if($('devPrev'))$('devPrev').onclick=()=>showDevotional(day-1);
+  if($('devNext'))$('devNext').onclick=()=>showDevotional(day+1);
+  if($('devToday'))$('devToday').onclick=()=>showDevotional(todayNum);
 }
 
 // Quiz bíblico (contenido propio)
@@ -433,3 +469,66 @@ setInterval(()=>{
 
 renderHome();
 showView('home');
+
+// v0.4.2 zoom con dedos (pinch) + desplazamiento en mapas, con botones +/- de respaldo
+function makeZoomable(box){
+  if(!box||box.dataset.zoom)return; box.dataset.zoom='1';
+  const inner=document.createElement('div'); inner.className='map-inner';
+  while(box.firstChild)inner.appendChild(box.firstChild);
+  box.appendChild(inner);
+  const ctr=document.createElement('div'); ctr.className='map-zoom-ctrl';
+  ctr.innerHTML='<button type="button" data-z="in" title="Acercar">＋</button><button type="button" data-z="out" title="Alejar">－</button><button type="button" data-z="reset" title="Restablecer">⌂</button>';
+  box.appendChild(ctr);
+  let scale=1,tx=0,ty=0; const pointers=new Map(); let lastDist=0,lastMid=null,moved=false;
+  const apply=()=>{
+    scale=Math.min(4,Math.max(1,scale));
+    const r=box.getBoundingClientRect();
+    tx=Math.min(0,Math.max(r.width*(1-scale),tx));
+    ty=Math.min(0,Math.max(r.height*(1-scale),ty));
+    inner.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
+    box.dataset.scale=scale.toFixed(2);
+  };
+  const zoomAt=(cx,cy,f)=>{
+    const r=box.getBoundingClientRect(); const px=cx-r.left,py=cy-r.top;
+    const ns=Math.min(4,Math.max(1,scale*f)); const k=ns/scale;
+    tx=px-(px-tx)*k; ty=py-(py-ty)*k; scale=ns; apply();
+  };
+  ctr.addEventListener('click',e=>{
+    const b=e.target.closest('[data-z]'); if(!b)return;
+    const r=box.getBoundingClientRect();
+    if(b.dataset.z==='in')zoomAt(r.left+r.width/2,r.top+r.height/2,1.4);
+    else if(b.dataset.z==='out')zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.4);
+    else{scale=1;tx=0;ty=0;apply();}
+  });
+  box.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.map-zoom-ctrl'))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false;
+    try{box.setPointerCapture(e.pointerId);}catch(err){}
+    if(pointers.size===2){const p=[...pointers.values()];
+      lastDist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      lastMid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};}
+  });
+  box.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    const prev=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      const p=[...pointers.values()];
+      const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      const mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};
+      if(lastDist>0)zoomAt(mid.x,mid.y,d/lastDist);
+      if(lastMid){tx+=mid.x-lastMid.x;ty+=mid.y-lastMid.y;apply();}
+      lastDist=d;lastMid=mid;moved=true;
+    }else if(pointers.size===1&&scale>1){
+      const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+      if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+      tx+=dx;ty+=dy;apply();
+    }
+  });
+  const end=e=>{pointers.delete(e.pointerId);if(pointers.size<2){lastDist=0;lastMid=null;}setTimeout(()=>{moved=false;},350);};
+  box.addEventListener('pointerup',end);
+  box.addEventListener('pointercancel',end);
+  box.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+  box.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.15:1/1.15);},{passive:false});
+  apply();
+}

@@ -231,7 +231,7 @@ const PAUL_TRIPS=[
  ]],
 ];
 function showPaulTrips(){
-  extraScreen('🧭 Viajes de Pablo',`<p class="muted">Mapa esquemático del Mediterráneo oriental. Elige un viaje y toca cada ciudad.</p>
+  extraScreen('🧭 Viajes de Pablo',`<p class="muted">Mapa esquemático del Mediterráneo oriental. Elige un viaje y toca cada ciudad. Pellizca con dos dedos para acercar y arrastra para moverte.</p>
    <div class="tabs" id="paulTabs">${PAUL_TRIPS.map(([t],i)=>`<button class="tab ${i===0?'active':''}" data-trip="${i}">${t.split(' (')[0]}</button>`).join('')}</div>
    <div id="paulBody"></div>`);
   const render=i=>{
@@ -254,6 +254,7 @@ function showPaulTrips(){
       $('paulInfo').scrollIntoView({behavior:'smooth',block:'center'});};
     document.querySelectorAll('[data-stop]').forEach(el=>el.onclick=()=>pick(Number(el.dataset.stop)));
     document.querySelectorAll('[data-stop2]').forEach(el=>el.onclick=()=>pick(Number(el.dataset.stop2)));
+    makeZoomable(document.querySelector('#paulBody .map-box'));
   };
   document.querySelectorAll('[data-trip]').forEach(el=>el.onclick=()=>render(Number(el.dataset.trip)));
   render(0);
