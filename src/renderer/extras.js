@@ -439,7 +439,7 @@ function showReminder(){
   const cur=store.get('reminder',{on:false,time:'07:00'});
   extraScreen('⏰ Recordatorio diario',`<div class="daily-card">
    <label style="display:flex;gap:10px;align-items:center;font-size:17px">
-     <input type="checkbox" id="remOn" ${cur.on?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)">
+     <input type="checkbox" id="remOn" ${cur.on?'checked':''} style="width:22px;height:22px;accent-color:var(--accent-text)">
      Recordarme leer la Biblia cada día</label>
    <p>Hora: <input type="time" id="remTime" value="${cur.time}" style="font-size:17px;padding:8px;border-radius:8px"></p>
    <button class="update" id="remSave">Guardar</button>
